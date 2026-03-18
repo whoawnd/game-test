@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🔫 마피아 추리 게임</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg2: #12121a;
+  --bg3: #1a1a2e;
+  --border: #2a2a4a;
+  --mafia: #ff3366;
+  --mafia-dim: #661122;
+  --citizen: #00aaff;
+  --gold: #ffd700;
+  --green: #00ff88;
+  --red: #ff3333;
+  --text: #e0e0ff;
+  --text-dim: #888899;
+  --neon-blue: #00d4ff;
+  --neon-purple: #9900ff;
+  --panel: #0d0d1a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--neon-blue); }
+
+/* ======= LOBBY ======= */
+#lobby {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.lobby-box {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 32px 28px;
+  width: 100%;
+  max-width: 460px;
+  box-shadow: 0 0 80px rgba(0,212,255,0.06), 0 0 30px rgba(0,0,0,0.4);
+}
+
+.game-title {
+  text-align: center;
+  font-size: 2.8em;
+  font-weight: 900;
+  background: linear-gradient(135deg, #ff3366 0%, #00d4ff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 4px;
+  letter-spacing: 4px;
+  text-shadow: none;
+}
+
+.game-subtitle {
+  text-align: center;
+  color: var(--text-dim);
+  margin-bottom: 26px;
+  font-size: 0.85em;
+  letter-spacing: 0.5px;
+}
+
+.input-group { margin-bottom: 13px; }
+.input-group label {
+  display: block;
+  font-size: 0.76em;
+  color: var(--text-dim);
+  margin-bottom: 5px;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+}
+
+input[type="text"] {
+  width: 100%;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 13px;
+  color: var(--text);
+  font-size: 0.95em;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+input[type="text"]:focus {
+  border-color: var(--neon-blue);
+  box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-size: 0.93em;
+  font-weight: 600;
+  transition: all 0.18s;
+  letter-spacing: 0.3px;
+}
+.btn:disabled { opacity: 0.38; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+  color: #fff;
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 9px;
+  font-size: 0.98em;
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 18px rgba(0,212,255,0.32);
+}
+.btn-danger {
+  background: linear-gradient(135deg, var(--mafia), #880018);
+  color: #fff;
+  width: 100%;
+  padding: 12px;
+  font-size: 0.98em;
+}
+.btn-danger:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 18px rgba(255,51,102,0.32);
+}
+.btn-secondary {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 9px 16px;
+}
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--neon-blue);
+  color: var(--neon-blue);
+}
+.btn-sm { padding: 5px 10px; font-size: 0.78em; border-radius: 6px; }
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+#roomIdDisplay {
+  background: var(--bg2);
+  border: 1px solid var(--neon-blue);
+  border-radius: 8px;
+  padding: 9px 13px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 13px;
+  box-shadow: 0 0 12px rgba(0,212,255,0.08);
+}
+#roomIdText {
+  flex: 1;
+  font-family: 'Courier New', monospace;
+  font-size: 0.88em;
+  color: var(--neon-blue);
+  word-break: break-all;
+}
+
+.player-list {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 11px;
+  margin-bottom: 13px;
+  min-height: 52px;
+}
+.player-list-title {
+  font-size: 0.76em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 7px;
+}
+.player-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 0.84em;
+  margin: 2px;
+}
+.player-chip.host { border-color: var(--gold); color: var(--gold); }
+
+.status-msg {
+  text-align: center;
+  font-size: 0.83em;
+  padding: 7px 11px;
+  border-radius: 6px;
+  margin-bottom: 11px;
+}
+.s-ok { background: rgba(0,255,136,0.09); color: var(--green); border: 1px solid rgba(0,255,136,0.22); }
+.s-err { background: rgba(255,51,51,0.09); color: var(--red); border: 1px solid rgba(255,51,51,0.22); }
+.s-info { background: rgba(0,212,255,0.07); color: var(--neon-blue); border: 1px solid rgba(0,212,255,0.22); }
+
+#joinSection { display: none; }
+
+/* ======= GAME ======= */
+#game {
+  height: 100vh;
+  display: none;
+  flex-direction: column;
+}
+
+.game-header {
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  padding: 7px 15px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.game-header-title {
+  font-size: 0.95em;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--mafia), var(--neon-blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  white-space: nowrap;
+}
+.role-badge {
+  padding: 3px 11px;
+  border-radius: 20px;
+  font-size: 0.78em;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.role-mafia { background: rgba(255,51,102,0.16); border: 1px solid var(--mafia); color: var(--mafia); }
+.role-citizen { background: rgba(0,170,255,0.11); border: 1px solid var(--citizen); color: var(--citizen); }
+
+.hdr-stats {
+  margin-left: auto;
+  font-size: 0.78em;
+  color: var(--text-dim);
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hdr-stats b { color: var(--text); }
+
+.game-body {
+  display: grid;
+  grid-template-columns: 1fr 290px;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* LEFT */
+.left-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 10px;
+  overflow-y: auto;
+  background: var(--panel);
+  min-height: 0;
+}
+
+.room-card {
+  background: var(--bg3);
+  border: 2px solid var(--neon-blue);
+  border-radius: 12px;
+  padding: 13px;
+  box-shadow: 0 0 20px rgba(0,212,255,0.06);
+  flex-shrink: 0;
+}
+.card-label {
+  font-size: 0.72em;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 5px;
+}
+.room-label { color: var(--neon-blue); }
+.inv-label { color: var(--text-dim); }
+.action-label { color: var(--text-dim); }
+
+.room-num {
+  font-size: 1.75em;
+  font-weight: 900;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+.room-conns {
+  font-size: 0.76em;
+  color: var(--text-dim);
+  margin-bottom: 9px;
+}
+.room-contents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 0.78em;
+  font-weight: 600;
+}
+
+/* Gun tags - visual distinction loaded vs empty */
+.gun-loaded {
+  background: rgba(255,215,0,0.16);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  animation: gunGlow 1.4s infinite alternate;
+}
+.gun-empty {
+  background: rgba(90,90,90,0.14);
+  border: 1px dashed #555;
+  color: #777;
+}
+@keyframes gunGlow {
+  from { box-shadow: 0 0 2px rgba(255,215,0,0.2); }
+  to   { box-shadow: 0 0 9px rgba(255,215,0,0.65); }
+}
+
+.player-here {
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--text-dim);
+}
+.player-here.me { border-color: var(--neon-blue); color: var(--neon-blue); }
+.player-here.mafia-ally { border-color: var(--mafia); color: var(--mafia); }
+.player-here.dead { opacity: 0.3; text-decoration: line-through; }
+
+.inv-card, .action-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px;
+  flex-shrink: 0;
+}
+.inv-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+}
+
+/* Inventory item tags */
+.inv-gun-loaded { background: rgba(255,215,0,0.14); border: 1px solid var(--gold); color: var(--gold); animation: gunGlow 1.4s infinite alternate; }
+.inv-gun-empty  { background: rgba(70,70,70,0.15); border: 1px dashed #555; color: #7a7a7a; }
+.inv-bullet     { background: rgba(0,212,255,0.1); border: 1px solid var(--neon-blue); color: var(--neon-blue); }
+
+/* Action groups */
+.ag { margin-bottom: 9px; }
+.ag:last-child { margin-bottom: 0; }
+.ag-label {
+  font-size: 0.72em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 5px;
+}
+.ag-btns { display: flex; flex-wrap: wrap; gap: 5px; }
+
+/* Buttons */
+.door-btn { background: var(--bg2); border: 1px solid var(--border); color: var(--text); border-radius: 7px; padding: 6px 12px; cursor: pointer; font-size: 0.83em; transition: all 0.13s; }
+.door-btn:hover:not(:disabled) { border-color: var(--neon-blue); color: var(--neon-blue); }
+.door-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.pick-btn   { background: rgba(255,215,0,0.1);  border: 1px solid var(--gold);    color: var(--gold);    border-radius: 7px; padding: 6px 12px; cursor: pointer; font-size: 0.83em; font-weight: 600; transition: all 0.13s; }
+.pick-btn:hover   { background: rgba(255,215,0,0.22);  box-shadow: 0 0 7px rgba(255,215,0,0.28); }
+
+.snatch-btn { background: rgba(0,170,255,0.09); border: 1px solid var(--citizen); color: var(--citizen); border-radius: 7px; padding: 6px 12px; cursor: pointer; font-size: 0.83em; font-weight: 600; transition: all 0.13s; }
+.snatch-btn:hover { background: rgba(0,170,255,0.2);  box-shadow: 0 0 7px rgba(0,170,255,0.28); }
+
+.shoot-btn { background: rgba(255,51,102,0.1); border: 1px solid var(--mafia); color: var(--mafia); border-radius: 7px; padding: 6px 12px; cursor: pointer; font-size: 0.83em; font-weight: 600; transition: all 0.13s; }
+.shoot-btn:hover { background: rgba(255,51,102,0.25); box-shadow: 0 0 7px rgba(255,51,102,0.28); }
+.shoot-empty { background: rgba(80,80,80,0.1); border: 1px dashed #555; color: #999; border-radius: 7px; padding: 6px 12px; cursor: pointer; font-size: 0.83em; font-weight: 600; transition: all 0.13s; }
+.shoot-empty:hover { background: rgba(80,80,80,0.22); border-color: #888; color: #bbb; }
+
+.empty-hint { color: var(--text-dim); font-size: 0.8em; font-style: italic; }
+
+/* RIGHT */
+.right-panel {
+  background: var(--bg2);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+.log-hdr {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.74em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  flex-shrink: 0;
+}
+#gameLog {
+  flex: 1;
+  overflow-y: auto;
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+}
+.le {
+  font-size: 0.8em;
+  padding: 4px 7px;
+  border-radius: 5px;
+  border-left: 3px solid transparent;
+  line-height: 1.45;
+  animation: fadeIn 0.25s ease;
+}
+@keyframes fadeIn { from { opacity:0; transform: translateY(3px); } to { opacity:1; transform: translateY(0); } }
+.le-move    { border-color: #2a2a3a; color: var(--text-dim); }
+.le-pick    { border-color: var(--gold); background: rgba(255,215,0,0.04); color: #c19a28; }
+.le-kill    { border-color: var(--mafia); background: rgba(255,51,102,0.06); color: var(--mafia); font-weight: 600; }
+.le-miss    { border-color: #3a3a4a; color: #6a6a7a; }
+.le-counter { border-color: var(--citizen); background: rgba(0,170,255,0.06); color: var(--citizen); font-weight: 600; }
+.le-system  { border-color: var(--neon-blue); background: rgba(0,212,255,0.04); color: var(--neon-blue); }
+
+.surv-panel { padding: 9px 11px; border-top: 1px solid var(--border); flex-shrink: 0; }
+.surv-title { font-size: 0.7em; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.surv-list  { display: flex; flex-wrap: wrap; gap: 4px; }
+.sc {
+  font-size: 0.74em;
+  padding: 2px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  white-space: nowrap;
+}
+.sc.dead { opacity: 0.27; text-decoration: line-through; }
+.sc.is-mafia { border-color: var(--mafia-dim); color: var(--mafia); }
+
+/* ======= OVERLAYS ======= */
+#killOverlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(255,30,80,0.11);
+  z-index: 200;
+  pointer-events: none;
+}
+@keyframes killFlash { 0%{opacity:1} 100%{opacity:0} }
+
+#dirAlert {
+  display: none;
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  background: rgba(6,6,12,0.97);
+  border: 2px solid var(--mafia);
+  border-radius: 13px;
+  padding: 16px 28px;
+  z-index: 310;
+  text-align: center;
+  font-size: 1.04em;
+  font-weight: 700;
+  color: var(--mafia);
+  box-shadow: 0 0 36px rgba(255,51,102,0.22);
+  max-width: 88vw;
+  pointer-events: none;
+}
+@keyframes popIn {
+  from { transform: translate(-50%,-50%) scale(0.82); opacity: 0; }
+  to   { transform: translate(-50%,-50%) scale(1);    opacity: 1; }
+}
+
+#winOverlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.88);
+  z-index: 500;
+  align-items: center;
+  justify-content: center;
+}
+.win-box {
+  background: var(--bg3);
+  border-radius: 18px;
+  padding: 38px 56px;
+  text-align: center;
+  border: 2px solid var(--border);
+  box-shadow: 0 0 60px rgba(0,0,0,0.5);
+  animation: popIn 0.38s ease;
+}
+.win-title { font-size: 2.7em; font-weight: 900; margin-bottom: 9px; }
+.win-sub { font-size: 1.1em; color: var(--text-dim); margin-bottom: 22px; }
+
+#deadOverlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.65);
+  z-index: 400;
+  align-items: center;
+  justify-content: center;
+}
+.dead-box {
+  background: rgba(12,0,0,0.97);
+  border: 2px solid var(--mafia);
+  border-radius: 14px;
+  padding: 22px 34px;
+  text-align: center;
+  animation: popIn 0.35s ease;
+}
+.dead-box h2 { color: var(--mafia); font-size: 1.85em; margin-bottom: 7px; }
+.dead-box p { color: var(--text-dim); font-size: 0.86em; line-height: 1.65; margin-bottom: 14px; }
+
+#toast {
+  display: none;
+  position: fixed;
+  bottom: 22px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg3);
+  border: 1px solid var(--neon-blue);
+  border-radius: 8px;
+  padding: 8px 18px;
+  color: var(--neon-blue);
+  font-size: 0.88em;
+  z-index: 1000;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .game-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 190px;
+  }
+  .right-panel { border-left: none; border-top: 1px solid var(--border); }
+}
+</style>
+</head>
+<body>
+
+<!-- ============ LOBBY ============ -->
+<div id="lobby">
+  <div class="lobby-box">
+    <div class="game-title">🔫 MAFIA</div>
+    <div class="game-subtitle">PeerJS WebRTC 멀티플레이어 마피아 추리 게임</div>
+
+    <div id="statusMsg" class="status-msg" style="display:none;"></div>
+
+    <div class="input-group">
+      <label>닉네임</label>
+      <input type="text" id="playerName" placeholder="이름을 입력하세요" maxlength="12">
+    </div>
+
+    <div id="hostSection">
+      <button class="btn btn-primary" onclick="createRoom()">🏠 방 만들기</button>
+      <div id="roomIdDisplay" style="display:none;">
+        <span id="roomIdText"></span>
+        <button class="btn btn-secondary btn-sm" onclick="copyRoomId()">📋 복사</button>
+      </div>
+      <hr class="divider">
+      <button class="btn btn-secondary" onclick="showJoin()" style="width:100%;padding:10px;margin-bottom:8px;">🚪 방 참가하기</button>
+    </div>
+
+    <div id="joinSection">
+      <div class="input-group">
+        <label>방 ID 입력</label>
+        <input type="text" id="joinRoomId" placeholder="호스트의 Room ID 붙여넣기" maxlength="60">
+      </div>
+      <button class="btn btn-primary" onclick="joinRoom()">🚪 참가하기</button>
+      <button class="btn btn-secondary" onclick="showHost()" style="width:100%;padding:10px;margin-top:8px;">← 뒤로</button>
+    </div>
+
+    <div class="player-list">
+      <div class="player-list-title">참가자 목록 <span id="lobbyCount" style="color:var(--text-dim)">(0명)</span></div>
+      <div id="playerChips"><span class="empty-hint">아직 참가자가 없습니다</span></div>
+    </div>
+
+    <div id="mafiaInfo" style="display:none; background:rgba(255,51,102,0.06); border:1px solid rgba(255,51,102,0.2); border-radius:8px; padding:9px 12px; margin-bottom:12px; font-size:0.8em; color:var(--text-dim);">
+      <b style="color:var(--mafia)">역할 배정 안내:</b><br>
+      3명당 1명 마피아 (최소 1명)
+    </div>
+
+    <button class="btn btn-danger" id="startBtn" disabled onclick="startGame()" style="display:none;">⚔️ 게임 시작</button>
+  </div>
+</div>
+
+<!-- ============ GAME ============ -->
+<div id="game">
+  <div class="game-header">
+    <span class="game-header-title">🔫 마피아 추리 게임</span>
+    <div id="myRoleBadge" class="role-badge">-</div>
+    <div class="hdr-stats">
+      <span>생존 <b id="hAlive">-</b></span>
+      <span>마피아 <b id="hMafia" style="color:var(--mafia)">-</b></span>
+      <span>시민 <b id="hCitizen" style="color:var(--citizen)">-</b></span>
+    </div>
+  </div>
+
+  <div class="game-body">
+    <!-- LEFT -->
+    <div class="left-panel">
+      <!-- Current Room -->
+      <div class="room-card">
+        <div class="card-label room-label">📍 현재 위치</div>
+        <div class="room-num" id="rNum">-</div>
+        <div class="room-conns" id="rConns"></div>
+        <div class="room-contents" id="rContents"></div>
+      </div>
+
+      <!-- Inventory -->
+      <div class="inv-card">
+        <div class="card-label inv-label">🎒 내 인벤토리</div>
+        <div class="inv-row" id="myInv"><span class="empty-hint">비어있음</span></div>
+      </div>
+
+      <!-- Actions -->
+      <div class="action-card">
+        <div class="card-label action-label">⚡ 행동</div>
+
+        <div class="ag">
+          <div class="ag-label">🚪 이동</div>
+          <div class="ag-btns" id="moveBtns"></div>
+        </div>
+
+        <div class="ag" id="pickAg" style="display:none;">
+          <div class="ag-label">🔫 총 줍기</div>
+          <div class="ag-btns" id="pickBtns"></div>
+        </div>
+
+        <div class="ag" id="snatchAg" style="display:none;">
+          <div class="ag-label">💊 총알 빼내기 <span style="font-size:0.88em;color:var(--citizen)">(시민 전용)</span></div>
+          <div class="ag-btns" id="snatchBtns"></div>
+        </div>
+
+        <div class="ag" id="shootAg" style="display:none;">
+          <div class="ag-label">🎯 발사 <span style="font-size:0.88em;color:var(--mafia)">(마피아 전용)</span></div>
+          <div class="ag-btns" id="shootBtns"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Log -->
+    <div class="right-panel">
+      <div class="log-hdr">📋 이벤트 로그</div>
+      <div id="gameLog"></div>
+      <div class="surv-panel">
+        <div class="surv-title">생존자 현황</div>
+        <div class="surv-list" id="survList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAYS -->
+<div id="winOverlay">
+  <div class="win-box">
+    <div class="win-title" id="winTitle">-</div>
+    <div class="win-sub" id="winSub">-</div>
+    <button class="btn btn-primary" onclick="location.reload()" style="width:auto;padding:12px 30px;">🔄 다시 시작</button>
+  </div>
+</div>
+
+<div id="killOverlay"></div>
+<div id="dirAlert"></div>
+
+<div id="deadOverlay">
+  <div class="dead-box">
+    <h2>💀 사망</h2>
+    <p>마피아에게 사살되었습니다.<br>관전 모드로 계속 진행됩니다.</p>
+    <button class="btn btn-secondary btn-sm" onclick="document.getElementById('deadOverlay').style.display='none'">확인 (관전하기)</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+// =============================================
+// CONSTANTS
+// =============================================
+const TOTAL_ROOMS = 128;
+const GUN_MIN = 5, GUN_MAX = 8;
+const MIN_PLAYERS = 2;
+
+// =============================================
+// MAP GENERATION
+// =============================================
+function generateMap() {
+  const rooms = {};
+  for (let i = 0; i < TOTAL_ROOMS; i++) {
+    rooms[i] = { id: i, connections: [], guns: [], players: [] };
+  }
+
+  // Spanning tree (guarantees full connectivity)
+  const inTree = new Set([0]);
+  const rest = Array.from({ length: TOTAL_ROOMS - 1 }, (_, k) => k + 1);
+  fisherYates(rest);
+  for (const node of rest) {
+    const arr = Array.from(inTree);
+    const tgt = arr[Math.floor(Math.random() * arr.length)];
+    rooms[node].connections.push(tgt);
+    rooms[tgt].connections.push(node);
+    inTree.add(node);
+  }
+
+  // Extra edges for irregularity (2–4 per room)
+  const extra = Math.floor(TOTAL_ROOMS * 1.25);
+  let tries = 0, added = 0;
+  while (added < extra && tries < 20000) {
+    tries++;
+    const a = Math.floor(Math.random() * TOTAL_ROOMS);
+    const b = Math.floor(Math.random() * TOTAL_ROOMS);
+    if (a === b || rooms[a].connections.includes(b)) continue;
+    if (rooms[a].connections.length >= 4 || rooms[b].connections.length >= 4) continue;
+    rooms[a].connections.push(b);
+    rooms[b].connections.push(a);
+    added++;
+  }
+  return rooms;
+}
+
+function placeGuns(rooms, spawnSet) {
+  const gunCount = GUN_MIN + Math.floor(Math.random() * (GUN_MAX - GUN_MIN + 1));
+  const pool = [];
+  for (let i = 0; i < TOTAL_ROOMS; i++) {
+    if (!spawnSet.has(i)) pool.push(i);
+  }
+  fisherYates(pool);
+  for (let i = 0; i < gunCount && i < pool.length; i++) {
+    rooms[pool[i]].guns.push({ id: 'g' + i, bullets: 1 });
+  }
+}
+
+function pickSpawnRooms(rooms, n) {
+  const all = Array.from({ length: TOTAL_ROOMS }, (_, i) => i);
+  fisherYates(all);
+  const result = [];
+  for (const r of all) {
+    if (result.length >= n) break;
+    let far = true;
+    for (const s of result) {
+      if (bfsDist(rooms, r, s) < 8) { far = false; break; }
+    }
+    if (far) result.push(r);
+  }
+  while (result.length < n) {
+    const r = Math.floor(Math.random() * TOTAL_ROOMS);
+    if (!result.includes(r)) result.push(r);
+  }
+  return result;
+}
+
+function bfsDist(rooms, a, b) {
+  if (a === b) return 0;
+  const vis = new Set([a]);
+  const q = [[a, 0]];
+  while (q.length) {
+    const [cur, d] = q.shift();
+    for (const nb of rooms[cur].connections) {
+      if (nb === b) return d + 1;
+      if (!vis.has(nb)) { vis.add(nb); q.push([nb, d + 1]); }
+    }
+  }
+  return 999;
+}
+
+// 4-direction from fromId to toId (grid approximation)
+function dir4(fromId, toId) {
+  const S = Math.ceil(Math.sqrt(TOTAL_ROOMS));
+  const dx = (toId % S) - (fromId % S);
+  const dy = Math.floor(toId / S) - Math.floor(fromId / S);
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? '동쪽' : '서쪽';
+  return dy >= 0 ? '남쪽' : '북쪽';
+}
+
+function fisherYates(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+// =============================================
+// NETWORK STATE
+// =============================================
+let peer = null;
+let myPeerId = null;
+let myPlayerId = null;   // 'p_<peerId>'
+let isHost = false;
+let hostConn = null;     // guest → host
+let guestConns = {};     // host: peerId → DataConnection
+let gameState = null;    // authoritative (host)
+let localState = null;   // render copy (all)
+let lobbyPlayers = [];   // [{peerId, name}]
+let myName = '';
+let shownDead = false;
+
+// =============================================
+// PEER INIT
+// =============================================
+function initPeer() {
+  return new Promise((resolve, reject) => {
+    const p = new Peer();
+    p.on('open', id => { myPeerId = id; resolve(p); });
+    p.on('error', err => reject(err));
+  });
+}
+
+// =============================================
+// LOBBY
+// =============================================
+function showHost() {
+  document.getElementById('hostSection').style.display = 'block';
+  document.getElementById('joinSection').style.display = 'none';
+}
+function showJoin() {
+  document.getElementById('hostSection').style.display = 'none';
+  document.getElementById('joinSection').style.display = 'block';
+}
+
+async function createRoom() {
+  myName = document.getElementById('playerName').value.trim() || '익명';
+  setStatus('PeerJS 서버 연결 중...', 'info');
+  try {
+    peer = await initPeer();
+    isHost = true;
+    myPlayerId = 'p_' + myPeerId;
+
+    lobbyPlayers = [{ peerId: myPeerId, name: myName }];
+    renderLobbyPlayers();
+
+    document.getElementById('roomIdText').textContent = myPeerId;
+    document.getElementById('roomIdDisplay').style.display = 'flex';
+    document.getElementById('startBtn').style.display = 'block';
+    document.getElementById('mafiaInfo').style.display = 'block';
+    updateStartBtn();
+    setStatus('✅ 방이 생성됐습니다! ID를 복사해 친구에게 공유하세요.', 'ok');
+
+    // KEEP LISTENING even after game starts (critical bug fix)
+    peer.on('connection', conn => handleNewGuest(conn));
+
+  } catch (e) {
+    setStatus('연결 실패: ' + e.message, 'err');
+  }
+}
+
+function handleNewGuest(conn) {
+  conn.on('open', () => {
+    guestConns[conn.peer] = conn;
+
+    conn.on('data', data => hostRecv(data, conn.peer));
+
+    conn.on('close', () => {
+      delete guestConns[conn.peer];
+      if (gameState) {
+        const pl = findByPeer(gameState, conn.peer);
+        if (pl && pl.alive) {
+          pl.alive = false;
+          removeFromRoom(gameState, pl.id, pl.roomId);
+          bcastLog(`[시스템] ${pl.name} 연결 끊김`, 'system');
+          bcastState();
+          checkWin();
+        }
+      } else {
+        lobbyPlayers = lobbyPlayers.filter(p => p.peerId !== conn.peer);
+        renderLobbyPlayers();
+        bcastLobby();
+        updateStartBtn();
+      }
+    });
+
+    conn.on('error', () => delete guestConns[conn.peer]);
+
+    // If game already started, send current state (spectator)
+    if (gameState) conn.send({ t: 'gs', s: gameState });
+    // else wait for 'join' msg
+  });
+}
+
+async function joinRoom() {
+  myName = document.getElementById('playerName').value.trim() || '익명';
+  const roomId = document.getElementById('joinRoomId').value.trim();
+  if (!roomId) { setStatus('방 ID를 입력하세요.', 'err'); return; }
+
+  setStatus('호스트에 연결 중...', 'info');
+  try {
+    peer = await initPeer();
+    isHost = false;
+    myPlayerId = 'p_' + myPeerId;
+
+    const conn = peer.connect(roomId, { reliable: true });
+    hostConn = conn;
+
+    conn.on('open', () => {
+      setStatus('연결됨! 호스트 응답 대기 중...', 'ok');
+      conn.send({ t: 'join', peerId: myPeerId, name: myName });
+    });
+    conn.on('data', data => guestRecv(data));
+    conn.on('close', () => setStatus('호스트 연결이 끊겼습니다.', 'err'));
+    conn.on('error', e => setStatus('연결 오류: ' + e, 'err'));
+
+  } catch (e) {
+    setStatus('연결 실패: ' + e.message, 'err');
+  }
+}
+
+// =============================================
+// HOST RECEIVE
+// =============================================
+function hostRecv(data, fromPeer) {
+  if (!data || !data.t) return;
+
+  if (data.t === 'join') {
+    if (!lobbyPlayers.find(p => p.peerId === fromPeer)) {
+      lobbyPlayers.push({ peerId: fromPeer, name: data.name });
+      renderLobbyPlayers();
+      bcastLobby();
+      updateStartBtn();
+    }
+    return;
+  }
+
+  if (data.t === 'action' && gameState) {
+    // CRITICAL: validate actor = the peer who sent
+    const pl = findByPeer(gameState, fromPeer);
+    if (!pl) return;
+    processAction(data.a, pl.id);
+  }
+}
+
+// =============================================
+// GUEST RECEIVE
+// =============================================
+function guestRecv(data) {
+  if (!data || !data.t) return;
+
+  switch (data.t) {
+    case 'lobby':
+      lobbyPlayers = data.players;
+      renderLobbyPlayers();
+      updateStartBtn();
+      break;
+    case 'start':
+      localState = data.s;
+      resolveMyId();
+      showGameScreen();
+      break;
+    case 'gs':
+      localState = data.s;
+      if (!myPlayerId) resolveMyId();
+      renderGame();
+      break;
+    case 'log':
+      appendLog(data.msg, data.lt);
+      break;
+    case 'dir':
+      showDirAlert(data.msg);
+      break;
+    case 'kill':
+      flashKill();
+      break;
+    case 'win':
+      showWin(data.w, data.r);
+      break;
+  }
+}
+
+function resolveMyId() {
+  const state = localState || gameState;
+  if (!state) return;
+  const me = findByPeer(state, myPeerId);
+  if (me) myPlayerId = me.id;
+}
+
+// =============================================
+// BROADCAST (HOST)
+// =============================================
+function bcastLobby() {
+  send2all({ t: 'lobby', players: lobbyPlayers });
+}
+
+function bcastState() {
+  if (!isHost) return;
+  localState = clone(gameState);
+  send2all({ t: 'gs', s: gameState });
+  renderGame();
+}
+
+function bcastLog(msg, lt) {
+  appendLog(msg, lt);
+  send2all({ t: 'log', msg, lt });
+}
+
+function sendDirTo(peerId, msg) {
+  if (peerId === myPeerId) {
+    showDirAlert(msg);
+  } else if (guestConns[peerId]) {
+    try { guestConns[peerId].send({ t: 'dir', msg }); } catch(e) {}
+  }
+}
+
+function sendKillTo(peerId) {
+  if (peerId === myPeerId) {
+    flashKill();
+  } else if (guestConns[peerId]) {
+    try { guestConns[peerId].send({ t: 'kill' }); } catch(e) {}
+  }
+}
+
+function bcastWin(w, r) {
+  showWin(w, r);
+  send2all({ t: 'win', w, r });
+}
+
+function send2all(pkt) {
+  for (const pid in guestConns) {
+    try { guestConns[pid].send(pkt); } catch(e) {}
+  }
+}
+
+// =============================================
+// GAME START
+// =============================================
+function startGame() {
+  if (!isHost || lobbyPlayers.length < MIN_PLAYERS) return;
+
+  const rooms = generateMap();
+  const spawns = pickSpawnRooms(rooms, lobbyPlayers.length);
+  placeGuns(rooms, new Set(spawns));
+
+  const mafiaCount = Math.max(1, Math.floor(lobbyPlayers.length / 3));
+  const order = [...lobbyPlayers];
+  fisherYates(order);
+
+  const players = {};
+  order.forEach((lp, idx) => {
+    const role = idx < mafiaCount ? 'mafia' : 'citizen';
+    const pid = 'p_' + lp.peerId;
+    const roomId = spawns[idx];
+    players[pid] = {
+      id: pid, peerId: lp.peerId, name: lp.name,
+      role, alive: true, roomId,
+      inventory: []  // items: { gunId, bullets, isBullet? }
+    };
+    rooms[roomId].players.push(pid);
+  });
+
+  gameState = { rooms, players, over: false, winner: null };
+  localState = clone(gameState);
+  myPlayerId = 'p_' + myPeerId;
+
+  send2all({ t: 'start', s: gameState });
+  showGameScreen();
+}
+
+// =============================================
+// ACTION PROCESSOR (HOST ONLY)
+// =============================================
+function processAction(action, actorId) {
+  if (!gameState || gameState.over) return;
+  const actor = gameState.players[actorId];
+  if (!actor || !actor.alive) return;
+
+  switch (action.type) {
+    case 'move':    doMove(actor, action.room); break;
+    case 'pick':    doPick(actor, action.gunId); break;
+    case 'snatch':  doSnatch(actor, action.gunId); break;
+    case 'shoot':   doShoot(actor, action.targetId, action.gunId); break;
+  }
+}
+
+function doMove(actor, targetRoom) {
+  const room = gameState.rooms[actor.roomId];
+  if (!room.connections.includes(targetRoom)) return;
+  removeFromRoom(gameState, actor.id, actor.roomId);
+  gameState.rooms[targetRoom].players.push(actor.id);
+  actor.roomId = targetRoom;
+  bcastLog(`${actor.name} → 방 #${targetRoom}`, 'move');
+  bcastState();
+}
+
+function doPick(actor, gunId) {
+  const room = gameState.rooms[actor.roomId];
+  const idx = room.guns.findIndex(g => g.id === gunId);
+  if (idx === -1) return;
+  const gun = room.guns.splice(idx, 1)[0];
+  actor.inventory.push({ gunId: gun.id, bullets: gun.bullets });
+  const label = gun.bullets > 0 ? '장전된 총' : '빈 총';
+  bcastLog(`${actor.name}이(가) ${label}을 주웠습니다.`, 'pick');
+  bcastState();
+}
+
+function doSnatch(actor, gunId) {
+  // Citizens only: take bullet from room gun
+  if (actor.role !== 'citizen') return;
+  const room = gameState.rooms[actor.roomId];
+  const gun = room.guns.find(g => g.id === gunId);
+  if (!gun || gun.bullets <= 0) return;
+  gun.bullets = 0;
+  actor.inventory.push({ gunId: 'b_' + Date.now() + '_' + (Math.random() * 1000 | 0), bullets: 1, isBullet: true });
+  bcastLog(`${actor.name}이(가) 총에서 총알을 빼냈습니다.`, 'pick');
+  bcastState();
+}
+
+function doShoot(actor, targetId, gunId) {
+  if (actor.role !== 'mafia') return;
+  const target = gameState.players[targetId];
+  if (!target || !target.alive) return;
+  if (target.roomId !== actor.roomId) return;  // must be same room
+
+  const gun = actor.inventory.find(g => g.gunId === gunId && !g.isBullet);
+  if (!gun) return;
+
+  if (gun.bullets > 0) {
+    // ===== NORMAL KILL =====
+    gun.bullets--;
+    killP(gameState, target);
+    sendKillTo(target.peerId);
+    bcastLog(`💥 ${actor.name}이(가) ${target.name}을(를) 사살!`, 'kill');
+    fireDirectionAlerts(actor.roomId, [target.peerId]);
+    bcastState();
+    checkWin();
+
+  } else {
+    // ===== EMPTY GUN =====
+    bcastLog(`🔕 딸깍! ${actor.name}이(가) 빈 총을 발사했습니다!`, 'miss');
+
+    // Check for citizens with bullets in same room
+    const roomPlayers = gameState.rooms[actor.roomId].players
+      .map(id => gameState.players[id])
+      .filter(p => p && p.alive && p.role === 'citizen' && p.id !== actor.id);
+
+    const heroes = roomPlayers.filter(p => p.inventory.some(i => i.bullets > 0));
+
+    if (heroes.length > 0) {
+      const hero = heroes[Math.floor(Math.random() * heroes.length)];
+      // Spend one bullet
+      const bItem = hero.inventory.find(i => i.bullets > 0);
+      bItem.bullets--;
+      if (bItem.bullets <= 0) {
+        hero.inventory.splice(hero.inventory.indexOf(bItem), 1);
+      }
+
+      // Kill the mafia actor
+      killP(gameState, actor);
+      sendKillTo(actor.peerId);
+      bcastLog(`⚡ ${hero.name}이(가) 역습! ${actor.name}(마피아) 사살!`, 'counter');
+      fireDirectionAlerts(actor.roomId, [actor.peerId]);
+      bcastState();
+      checkWin();
+    } else {
+      bcastLog(`💨 같은 방에 총알을 가진 시민이 없습니다.`, 'miss');
+      bcastState();
+    }
+  }
+}
+
+function killP(state, player) {
+  player.alive = false;
+  removeFromRoom(state, player.id, player.roomId);
+}
+
+function removeFromRoom(state, playerId, roomId) {
+  const room = state.rooms[roomId];
+  if (room) room.players = room.players.filter(id => id !== playerId);
+}
+
+// Send directional sound alerts to all ALIVE players EXCEPT excluded peer IDs
+function fireDirectionAlerts(shootRoomId, excludePeers) {
+  for (const pid in gameState.players) {
+    const p = gameState.players[pid];
+    if (!p.alive) continue;
+    if (excludePeers.includes(p.peerId)) continue;
+    const direction = dir4(p.roomId, shootRoomId);
+    const msg = `⚠️ ${direction} 방향에서 총소리가 들렸습니다!`;
+    sendDirTo(p.peerId, msg);
+  }
+}
+
+function checkWin() {
+  if (!gameState || gameState.over) return;
+  const alive = Object.values(gameState.players).filter(p => p.alive);
+  const aM = alive.filter(p => p.role === 'mafia');
+  const aC = alive.filter(p => p.role === 'citizen');
+
+  if (aM.length === 0) {
+    gameState.over = true; gameState.winner = 'citizen';
+    bcastState();
+    setTimeout(() => bcastWin('citizen', '마피아가 전원 사망했습니다!'), 700);
+    return;
+  }
+  if (aC.length === 0 || aM.length >= aC.length) {
+    gameState.over = true; gameState.winner = 'mafia';
+    bcastState();
+    const r = aC.length === 0 ? '시민이 전멸했습니다!' : '마피아 수가 시민 수 이상이 되었습니다!';
+    setTimeout(() => bcastWin('mafia', r), 700);
+  }
+}
+
+// =============================================
+// SEND ACTION (unified)
+// =============================================
+function sendAction(action) {
+  if (isHost) {
+    processAction(action, myPlayerId);
+  } else {
+    if (hostConn && hostConn.open) {
+      hostConn.send({ t: 'action', a: action });
+    }
+  }
+}
+
+// =============================================
+// RENDER
+// =============================================
+function showGameScreen() {
+  document.getElementById('lobby').style.display = 'none';
+  const g = document.getElementById('game');
+  g.style.display = 'flex';
+  renderGame();
+}
+
+function renderGame() {
+  const st = localState || gameState;
+  if (!st || !myPlayerId) return;
+  const me = st.players[myPlayerId];
+  if (!me) return;
+
+  // Role badge
+  const badge = document.getElementById('myRoleBadge');
+  badge.textContent = me.role === 'mafia' ? '🔴 마피아' : '🔵 시민';
+  badge.className = 'role-badge ' + (me.role === 'mafia' ? 'role-mafia' : 'role-citizen');
+
+  // Header stats
+  const alive = Object.values(st.players).filter(p => p.alive);
+  document.getElementById('hAlive').textContent   = alive.length;
+  document.getElementById('hMafia').textContent   = alive.filter(p => p.role === 'mafia').length;
+  document.getElementById('hCitizen').textContent = alive.filter(p => p.role === 'citizen').length;
+
+  // Room
+  const room = st.rooms[me.roomId];
+  document.getElementById('rNum').textContent   = '방 #' + me.roomId;
+  document.getElementById('rConns').textContent = '연결된 방: ' + room.connections.map(c => '#' + c).join(', ');
+
+  renderRoomContents(room, me, st);
+  renderInv(me);
+  renderMove(room, me);
+
+  if (me.alive) {
+    renderPick(room);
+    renderSnatch(room, me);
+    renderShoot(room, me, st);
+  } else {
+    ['pickAg','snatchAg','shootAg'].forEach(id => document.getElementById(id).style.display = 'none');
+    if (!shownDead) {
+      shownDead = true;
+      document.getElementById('deadOverlay').style.display = 'flex';
+    }
+  }
+
+  renderSurv(st, me);
+}
+
+function renderRoomContents(room, me, st) {
+  const c = document.getElementById('rContents');
+  c.innerHTML = '';
+
+  // Show contents only of CURRENT room (entered room)
+  room.guns.forEach(gun => {
+    const t = document.createElement('div');
+    t.className = 'tag ' + (gun.bullets > 0 ? 'gun-loaded' : 'gun-empty');
+    t.textContent = gun.bullets > 0 ? '🔫 장전된 총' : '🔫 빈 총';
+    c.appendChild(t);
+  });
+
+  room.players.forEach(pid => {
+    const pl = st.players[pid];
+    if (!pl) return;
+    const t = document.createElement('div');
+    t.className = 'tag player-here';
+    if (pid === myPlayerId) t.classList.add('me');
+    else if (me.role === 'mafia' && pl.role === 'mafia') t.classList.add('mafia-ally');
+    if (!pl.alive) t.classList.add('dead');
+
+    let icon = '👤';
+    if (pid === myPlayerId) icon = me.role === 'mafia' ? '🔴' : '🔵';
+    else if (me.role === 'mafia' && pl.role === 'mafia') icon = '🔴';
+
+    t.textContent = `${icon} ${pl.name}${pid === myPlayerId ? ' (나)' : ''}`;
+    c.appendChild(t);
+  });
+
+  if (room.guns.length === 0 && room.players.length === 0) {
+    c.innerHTML = '<span class="empty-hint">방이 비어있습니다</span>';
+  }
+}
+
+function renderInv(me) {
+  const c = document.getElementById('myInv');
+  if (!me.inventory || me.inventory.length === 0) {
+    c.innerHTML = '<span class="empty-hint">비어있음</span>';
+    return;
+  }
+  c.innerHTML = '';
+  me.inventory.forEach(item => {
+    const t = document.createElement('div');
+    t.className = 'tag ';
+    if (item.isBullet) {
+      t.className += 'inv-bullet';
+      t.textContent = `💊 총알 ×${item.bullets}`;
+    } else if (item.bullets > 0) {
+      t.className += 'inv-gun-loaded';
+      t.textContent = `🔫 총 (${item.bullets}발)`;
+    } else {
+      t.className += 'inv-gun-empty';
+      t.textContent = `🔫 빈 총`;
+    }
+    c.appendChild(t);
+  });
+}
+
+function renderMove(room, me) {
+  const c = document.getElementById('moveBtns');
+  c.innerHTML = '';
+  if (room.connections.length === 0) {
+    c.innerHTML = '<span class="empty-hint">연결된 방 없음</span>';
+    return;
+  }
+  room.connections.forEach(tgt => {
+    const b = document.createElement('button');
+    b.className = 'door-btn';
+    b.textContent = `🚪 방 #${tgt}`;
+    b.disabled = !me.alive;
+    b.onclick = () => sendAction({ type: 'move', room: tgt });
+    c.appendChild(b);
+  });
+}
+
+function renderPick(room) {
+  const ag = document.getElementById('pickAg');
+  const c  = document.getElementById('pickBtns');
+  if (room.guns.length === 0) { ag.style.display = 'none'; return; }
+  ag.style.display = 'block';
+  c.innerHTML = '';
+  room.guns.forEach(gun => {
+    const b = document.createElement('button');
+    b.className = 'pick-btn';
+    b.textContent = gun.bullets > 0 ? '🔫 장전된 총 줍기' : '🔫 빈 총 줍기';
+    b.onclick = () => sendAction({ type: 'pick', gunId: gun.id });
+    c.appendChild(b);
+  });
+}
+
+function renderSnatch(room, me) {
+  const ag = document.getElementById('snatchAg');
+  const c  = document.getElementById('snatchBtns');
+  const loadedInRoom = room.guns.filter(g => g.bullets > 0);
+  if (me.role !== 'citizen' || loadedInRoom.length === 0) { ag.style.display = 'none'; return; }
+  ag.style.display = 'block';
+  c.innerHTML = '';
+  loadedInRoom.forEach(gun => {
+    const b = document.createElement('button');
+    b.className = 'snatch-btn';
+    b.textContent = '💊 총알 빼내기';
+    b.onclick = () => sendAction({ type: 'snatch', gunId: gun.id });
+    c.appendChild(b);
+  });
+}
+
+function renderShoot(room, me, st) {
+  const ag = document.getElementById('shootAg');
+  const c  = document.getElementById('shootBtns');
+
+  if (me.role !== 'mafia') { ag.style.display = 'none'; return; }
+
+  // Mafia sees shoot panel as long as they have ANY gun (loaded or empty)
+  const mafiaGuns = me.inventory.filter(i => !i.isBullet);
+  if (mafiaGuns.length === 0) { ag.style.display = 'none'; return; }
+
+  ag.style.display = 'block';
+  c.innerHTML = '';
+
+  const targets = room.players
+    .map(id => st.players[id])
+    .filter(p => p && p.alive && p.id !== myPlayerId);
+
+  if (targets.length === 0) {
+    c.innerHTML = '<span class="empty-hint">같은 방에 상대가 없습니다</span>';
+    return;
+  }
+
+  mafiaGuns.forEach(gun => {
+    const loaded = gun.bullets > 0;
+    targets.forEach(target => {
+      const b = document.createElement('button');
+      if (loaded) {
+        b.className = 'shoot-btn';
+        b.innerHTML = `🎯 ${target.name} 쏘기 <small style="opacity:0.7">(${gun.bullets}발)</small>`;
+        b.title = '총알 있음 → 즉시 사살';
+      } else {
+        b.className = 'shoot-empty';
+        b.innerHTML = `🔕 ${target.name} 쏘기 <small style="opacity:0.7">(빈총)</small>`;
+        b.title = '빈 총! 역습 위험!';
+      }
+      b.onclick = () => sendAction({ type: 'shoot', targetId: target.id, gunId: gun.gunId });
+      c.appendChild(b);
+    });
+  });
+}
+
+function renderSurv(st, me) {
+  const c = document.getElementById('survList');
+  c.innerHTML = '';
+  Object.values(st.players).forEach(pl => {
+    const chip = document.createElement('div');
+    chip.className = 'sc';
+    if (!pl.alive) chip.classList.add('dead');
+
+    let icon = '👤';
+    if (pl.id === myPlayerId) {
+      icon = pl.role === 'mafia' ? '🔴' : '🔵';
+      if (pl.role === 'mafia') chip.classList.add('is-mafia');
+    } else if (me.role === 'mafia' && pl.role === 'mafia') {
+      icon = '🔴';
+      chip.classList.add('is-mafia');
+    }
+    chip.textContent = `${icon} ${pl.name}`;
+    c.appendChild(chip);
+  });
+}
+
+// =============================================
+// LOBBY RENDER
+// =============================================
+function renderLobbyPlayers() {
+  const chips = document.getElementById('playerChips');
+  const cnt   = document.getElementById('lobbyCount');
+  chips.innerHTML = '';
+  cnt.textContent = `(${lobbyPlayers.length}명)`;
+
+  if (lobbyPlayers.length === 0) {
+    chips.innerHTML = '<span class="empty-hint">아직 참가자가 없습니다</span>';
+    return;
+  }
+  lobbyPlayers.forEach((lp, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'player-chip' + (i === 0 ? ' host' : '');
+    chip.textContent = (i === 0 ? '👑 ' : '👤 ') + lp.name;
+    chips.appendChild(chip);
+  });
+}
+
+function updateStartBtn() {
+  const btn = document.getElementById('startBtn');
+  if (!isHost) return;
+  const n = lobbyPlayers.length;
+  btn.disabled = n < MIN_PLAYERS;
+  btn.textContent = n < MIN_PLAYERS
+    ? `⚔️ 게임 시작 (최소 ${MIN_PLAYERS}명 필요, 현재 ${n}명)`
+    : `⚔️ 게임 시작 (${n}명)`;
+}
+
+// =============================================
+// EFFECTS
+// =============================================
+function flashKill() {
+  const el = document.getElementById('killOverlay');
+  el.style.display = 'block';
+  el.style.animation = 'none';
+  void el.offsetWidth;
+  el.style.animation = 'killFlash 0.9s ease forwards';
+  setTimeout(() => { el.style.display = 'none'; }, 1000);
+}
+
+let dirTimer = null;
+function showDirAlert(msg) {
+  const el = document.getElementById('dirAlert');
+  el.textContent = msg;
+  el.style.display = 'block';
+  el.style.opacity = '1';
+  el.style.transition = '';
+  el.style.animation = 'none';
+  void el.offsetWidth;
+  el.style.animation = 'popIn 0.28s ease';
+  if (dirTimer) clearTimeout(dirTimer);
+  dirTimer = setTimeout(() => {
+    el.style.transition = 'opacity 0.5s';
+    el.style.opacity = '0';
+    setTimeout(() => { el.style.display = 'none'; }, 550);
+  }, 3500);
+}
+
+function showWin(winner, reason) {
+  const ov = document.getElementById('winOverlay');
+  const t  = document.getElementById('winTitle');
+  const s  = document.getElementById('winSub');
+  if (winner === 'mafia') {
+    t.style.color = 'var(--mafia)'; t.textContent = '🔴 마피아 승리!';
+  } else {
+    t.style.color = 'var(--citizen)'; t.textContent = '🔵 시민 승리!';
+  }
+  s.textContent = reason;
+  ov.style.display = 'flex';
+}
+
+function appendLog(msg, lt) {
+  const log = document.getElementById('gameLog');
+  if (!log) return;
+  const e = document.createElement('div');
+  e.className = 'le le-' + (lt || 'move');
+  e.textContent = msg;
+  log.appendChild(e);
+  log.scrollTop = log.scrollHeight;
+  while (log.children.length > 150) log.removeChild(log.firstChild);
+}
+
+function setStatus(msg, type) {
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg;
+  el.className = 'status-msg s-' + type;
+  el.style.display = 'block';
+}
+
+function copyRoomId() {
+  const text = document.getElementById('roomIdText').textContent;
+  navigator.clipboard.writeText(text)
+    .then(() => toast('방 ID가 복사됐습니다!'))
+    .catch(() => toast('복사 실패. ID: ' + text));
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  el.style.opacity = '1';
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.style.transition = 'opacity 0.35s';
+    el.style.opacity = '0';
+    setTimeout(() => { el.style.display = 'none'; el.style.transition = ''; }, 380);
+  }, 2200);
+}
+
+// =============================================
+// HELPERS
+// =============================================
+function findByPeer(st, peerId) {
+  return Object.values(st.players).find(p => p.peerId === peerId) || null;
+}
+
+// =============================================
+// INIT
+// =============================================
+document.getElementById('playerName').value = '플레이어' + (Math.random() * 900 + 100 | 0);
+
+document.getElementById('playerName').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (document.getElementById('joinSection').style.display !== 'none') joinRoom();
+  else createRoom();
+});
+document.getElementById('joinRoomId').addEventListener('keydown', e => {
+  if (e.key === 'Enter') joinRoom();
+});
+
+showHost();
+</script>
+</body>
+</html>
