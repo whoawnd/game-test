@@ -578,10 +578,35 @@ input[type="text"]:focus {
 
     <div id="hostSection">
       <button class="btn btn-primary" onclick="createRoom()">🏠 방 만들기</button>
-      <div id="roomIdDisplay" style="display:none;">
-        <span id="roomIdText"></span>
-        <button class="btn btn-secondary btn-sm" onclick="copyRoomId()">📋 복사</button>
+
+      <!-- Room created: show invite UI -->
+      <div id="inviteBox" style="display:none;">
+        <div style="background:var(--bg2);border:1px solid var(--neon-blue);border-radius:10px;padding:12px 14px;margin-bottom:10px;">
+          <div style="font-size:0.74em;color:var(--neon-blue);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">🔗 초대 방법 선택</div>
+
+          <!-- Invite Link -->
+          <div style="margin-bottom:8px;">
+            <div style="font-size:0.78em;color:var(--text-dim);margin-bottom:5px;">① 초대 링크 (추천)</div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="text" id="inviteLinkText" readonly
+                style="flex:1;font-size:0.78em;padding:7px 10px;background:var(--bg);border-color:var(--neon-blue);color:var(--neon-blue);cursor:pointer;"
+                onclick="this.select()">
+              <button class="btn btn-secondary btn-sm" onclick="copyInviteLink()">📋 복사</button>
+            </div>
+            <div style="font-size:0.72em;color:var(--text-dim);margin-top:4px;">링크를 받은 친구가 브라우저에서 열면 자동으로 접속돼요</div>
+          </div>
+
+          <!-- Room ID only -->
+          <div>
+            <div style="font-size:0.78em;color:var(--text-dim);margin-bottom:5px;">② Room ID만 공유</div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span id="roomIdText" style="flex:1;font-family:monospace;font-size:0.88em;color:var(--neon-blue);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 10px;word-break:break-all;"></span>
+              <button class="btn btn-secondary btn-sm" onclick="copyRoomId()">📋 복사</button>
+            </div>
+          </div>
+        </div>
       </div>
+
       <hr class="divider">
       <button class="btn btn-secondary" onclick="showJoin()" style="width:100%;padding:10px;margin-bottom:8px;">🚪 방 참가하기</button>
     </div>
@@ -858,11 +883,16 @@ async function createRoom() {
     renderLobbyPlayers();
 
     document.getElementById('roomIdText').textContent = myPeerId;
-    document.getElementById('roomIdDisplay').style.display = 'flex';
+    document.getElementById('inviteBox').style.display = 'block';
     document.getElementById('startBtn').style.display = 'block';
     document.getElementById('mafiaInfo').style.display = 'block';
+
+    // Build invite link using current page URL + ?join=ROOMID
+    const inviteLink = buildInviteLink(myPeerId);
+    document.getElementById('inviteLinkText').value = inviteLink;
+
     updateStartBtn();
-    setStatus('✅ 방이 생성됐습니다! ID를 복사해 친구에게 공유하세요.', 'ok');
+    setStatus('✅ 방이 생성됐습니다! 아래 초대 링크를 친구에게 공유하세요.', 'ok');
 
     // KEEP LISTENING even after game starts (critical bug fix)
     peer.on('connection', conn => handleNewGuest(conn));
@@ -991,6 +1021,22 @@ function guestRecv(data) {
       showWin(data.w, data.r);
       break;
   }
+}
+
+// Build invite link: current URL + #ROOMID  (hash 방식 - file:// 포함 어디서든 동작)
+function buildInviteLink(roomId) {
+  const base = window.location.href.split('?')[0].split('#')[0];
+  return base + '#' + roomId;
+}
+
+// Auto-join if URL has #ROOMID
+function checkAutoJoin() {
+  const hash = window.location.hash.slice(1).trim();
+  if (!hash) return;
+  showJoin();
+  document.getElementById('joinRoomId').value = hash;
+  setStatus('🔗 초대 링크로 접속됐습니다! 닉네임 확인 후 [참가하기]를 누르세요.', 'info');
+  document.getElementById('statusMsg').style.display = 'block';
 }
 
 function resolveMyId() {
@@ -1550,10 +1596,17 @@ function setStatus(msg, type) {
 }
 
 function copyRoomId() {
-  const text = document.getElementById('roomIdText').textContent;
+  const text = document.getElementById('roomIdText').textContent.trim();
   navigator.clipboard.writeText(text)
-    .then(() => toast('방 ID가 복사됐습니다!'))
+    .then(() => toast('Room ID가 복사됐습니다!'))
     .catch(() => toast('복사 실패. ID: ' + text));
+}
+
+function copyInviteLink() {
+  const link = document.getElementById('inviteLinkText').value;
+  navigator.clipboard.writeText(link)
+    .then(() => toast('✅ 초대 링크가 복사됐습니다! 친구에게 보내세요.'))
+    .catch(() => toast('복사 실패. 직접 복사하세요: ' + link));
 }
 
 let toastTimer = null;
@@ -1592,6 +1645,7 @@ document.getElementById('joinRoomId').addEventListener('keydown', e => {
 });
 
 showHost();
+checkAutoJoin();
 </script>
 </body>
 </html>
